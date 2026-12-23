@@ -1,15 +1,7 @@
 // =========================================================
 // FIREBASE ONLINE AUTH, GLOBAL LEADERBOARD & CREATOR DEV VAULT
 // =========================================================
-const firebaseConfig = {
-  apiKey: "AIzaSyBTGxnvR3aL-2q1cEvBHlNdp0m2w4aG6wQ",
-  authDomain: "ak-al-maths-quiz.firebaseapp.com",
-  projectId: "ak-al-maths-quiz",
-  storageBucket: "ak-al-maths-quiz.firebasestorage.app",
-  messagingSenderId: "769609681438",
-  appId: "1:769609681438:web:a65a357d5e6847b9af3c0f",
-  measurementId: "G-6XX0BWKNC2",
-};
+
 
 firebase.initializeApp(firebaseConfig);
 const fbAuth = firebase.auth();
