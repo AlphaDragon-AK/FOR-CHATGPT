@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A/L Combined Maths Quiz</title>
+    <link rel="icon" href="favicon.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="style.css" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Audiowide&family=Bebas+Neue&family=Chakra+Petch:wght@600;700&family=Cinzel:wght@700&family=Exo+2:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600&family=Orbitron:wght@600;800&family=Permanent+Marker&family=Rajdhani:wght@600;700&family=Righteous&family=Russo+One&family=Space+Grotesk:wght@600;700&family=Special+Elite&display=swap
+"
+    />
+    <script src="data.js" defer></script>
+    <script src="generators.js" defer></script>
+    <script src="profile_data.js" defer></script>
+    <script src="app.js" defer></script>
+    <script src="profile_ui.js" defer></script>
+    <script src="minigames_arcade.js" defer></script>
+    <script src="lang.js" defer></script>
+    <script
+      defer
+      src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"
+    ></script>
+    <script
+      defer
+      src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"
+    ></script>
+    <script
+      defer
+      src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"
+    ></script>
+    <script defer src="firebase_sync.js"></script>
+  </head>
+  <body>
+    <div id="lobbyScreen" class="lobby-wrapper">
+      <div class="lobby-top-bar">
+        <!-- TOP-LEFT: CLICKABLE COMPACT PLAYER HUD -->
+        <div
+          id="lobbyProfileHud"
+          class="lobby-hud-left"
+          title="Click to Open Full Player Profile"
+        >
+          <div id="hudEmblemBox" class="hud-emblem"></div>
+          <div class="hud-details">
+            <div id="hudPlayerName" class="hud-name">Challenger</div>
+            <div id="hudTitlePill" class="player-title-pill">Math Initiate</div>
+            <div class="hud-xp-row">
+              <div class="xp-track">
+                <div id="hudXpFill" class="xp-fill"></div>
+              </div>
+              <span id="hudXpText" class="hud-xp-num">0 XP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TOP-RIGHT: CAREER STATS & STREAK / RANK PILL -->
+        <div class="lobby-hud-right">
+          <div class="hud-stat-col">
+            <div><span>Faced:</span> <strong id="hudFacedCount">0</strong></div>
+            <div>
+              <span>Solved:</span> <strong id="hudRightCount">0</strong>
+            </div>
+            <div>
+              <span>Accuracy:</span> <strong id="hudAccText">0%</strong>
+            </div>
+          </div>
+          <div
+            id="lobbyStreakBtn"
+            class="hud-streak-box"
+            title="View 30-Day Streak & Rank Path"
+          >
+            <div id="hudStreakNum" class="hud-streak-fire">🔥 0 Day Streak</div>
+            <div id="hudRankBadge" class="hud-rank-name">Rookie I</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER HERO LAUNCH ZONE -->
+      <div class="lobby-center-hero">
+        <div class="lobby-currencies-row">
+          <span class="currency-pill"
+            >🏅 <strong id="lobbyWaveMedals">0</strong>/10</span
+          >
+          <span class="currency-pill"
+            >🎖️ <strong id="lobbyRankMedals">0</strong></span
+          >
+        </div>
+        <h1 class="lobby-main-title">A/L Combined Maths Quiz</h1>
+        <p class="lobby-sub">
+          Master Combined Maths Topics under High-Speed Exam Pressure
+        </p>
+        <button
+          type="button"
+          id="homeStartQuizBtn"
+          class="primary-btn home-start-btn"
+        >
+          START QUIZ 🚀
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         0B. FULL-SCREEN 5-ZONE PROFILE HUB (SF4 STYLE)
+         ========================================================= -->
+    <div id="profileHubScreen" class="hub-screen" hidden>
+      <!-- TOP ROW: RED (EMBLEM + XP) & YELLOW/BLUE (NAME + TITLE + CURRENCIES) -->
+      <div class="hub-top-grid">
+        <div class="hub-top-left">
+          <div id="hubAvatarBox" class="player-avatar">Σ</div>
+          <div id="hubEmblemBox" class="player-emblem"></div>
+          <div class="hub-xp-block">
+            <div class="xp-bar-meta">
+              <strong id="hubRankLabel">Rookie I</strong>
+              <span id="hubXpLabel">0 / 150 XP</span>
+            </div>
+            <div class="xp-track">
+              <div id="hubXpFill" class="xp-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hub-top-right">
+          <div class="hub-name-bar">
+            <span id="hubPlayerName" class="hub-name-text">Challenger</span>
+            <button
+              type="button"
+              id="editNameBtn"
+              class="icon-mini-btn"
+              title="Edit Name"
+            >
+              ✏️
+            </button>
+            <div
+              id="lobbyCloudAuthBox"
+              style="display: flex; align-items: center; gap: 6px"
+            ></div>
+            <div class="hub-top-currencies">
+              <span class="currency-pill"
+                >🏅 <strong id="hubWaveMedals">0</strong>/10</span
+              >
+              <span class="currency-pill"
+                >🎖️ <strong id="hubRankMedals">0</strong></span
+              >
+            </div>
+          </div>
+          <div class="hub-title-bar">
+            <span id="hubTitleBanner" class="player-title-pill"
+              >Math Initiate</span
+            >
+            <span id="hubStreakPill" class="hub-streak-tag"
+              >🔥 0 Day Streak</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM ROW: GREY (SF4 LEFT MENU) & PINK (DYNAMIC CONTENT PANEL) -->
+      <div class="hub-bottom-grid">
+        <nav class="hub-sidebar">
+          <button
+            type="button"
+            class="hub-nav-item active"
+            data-hubtab="profile"
+          >
+            <span>🎯</span> PLAYER PROFILE
+          </button>
+          <button
+            type="button"
+            class="hub-nav-item"
+            data-hubtab="titles"
+            onclick="renderHubTab('titles')"
+          >
+            <span>🎖️</span> TITLES
+            <span
+              id="hubTitlesDot"
+              class="new-red-dot"
+              style="display: none; position: static; margin-left: auto"
+            ></span></button
+          ><button
+            type="button"
+            class="hub-nav-item"
+            data-hubtab="leaderboard"
+            onclick="renderHubTab('leaderboard')"
+          >
+            <span>🌍</span> LEADERBOARD
+          </button>
+
+          <button type="button" class="hub-nav-item" data-hubtab="path">
+            <span>🏆</span> STREAK &amp; RANK PATH
+          </button>
+          <button type="button" class="hub-nav-item" data-hubtab="shop">
+            <span>🛒</span> MEDAL SHOP
+          </button>
+          <button type="button" class="hub-nav-item" data-hubtab="achievements">
+            <span>🎖️</span> ACHIEVEMENTS
+          </button>
+          <button type="button" class="hub-nav-item" data-hubtab="gifts">
+            <span>🎁</span> GIFT CODES
+          </button>
+          <button type="button" class="hub-nav-item" data-hubtab="history">
+            <span>📜</span> RECENT RUNS
+          </button>
+          <button
+            type="button"
+            class="hub-nav-item"
+            data-hubtab="help"
+            onclick="renderHubTab('help')"
+          >
+            <span>❓</span> HELP
+          </button>
+          <button
+            type="button"
+            id="hubDevTabBtn"
+            class="hub-nav-item"
+            data-hubtab="developer"
+            style="display: none; color: #f472b6"
+            onclick="renderHubTab('developer')"
+          >
+            <span>🛠️</span> DEVELOPER
+          </button>
+
+          <button
+            type="button"
+            id="backToLobbyBtn"
+            class="hub-nav-item hub-back-btn"
+          >
+            <span>⬅️</span> BACK TO LOBBY
+          </button>
+        </nav>
+
+        <main id="hubContentPanel" class="hub-main-panel"></main>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MAIN QUIZ CONTAINER (WIZARD, ACTIVE QUIZ & REPORT)
+         ========================================================= -->
+    <div id="mainAppContainer" class="container" hidden>
+      <!-- 1. ONBOARDING WIZARD SCREEN -->
+      <section id="startScreen">
+        <div id="wizardStep1" class="wizard-step">
+          <h1>Select Your Challenge Topics</h1>
+          <p class="subtitle">
+            Choose the A/L Combined Maths topics you want to master (20
+            Available).
+          </p>
+
+          <div class="topic-toolbar">
+            <span id="selectedCountBadge" class="badge"
+              >20 / 20 Topics Selected</span
+            >
+            <div class="toolbar-btns">
+              <button type="button" id="selectAllBtn" class="mini-btn">
+                Select All
+              </button>
+              <button type="button" id="deselectAllBtn" class="mini-btn">
+                Clear All
+              </button>
+            </div>
+          </div>
+
+          <div id="topicsGrid" class="topics-grid"></div>
+          <p id="topicErrorMsg" class="error-text" hidden>
+            ⚠️ Please select at least 1 topic to continue!
+          </p>
+
+          <div class="wizard-nav">
+            <button type="button" id="wizardBackLobbyBtn" class="secondary-btn">
+              ⬅ Lobby
+            </button>
+            <button type="button" id="toStep2Btn" class="primary-btn">
+              Next: Configure Timer ➔
+            </button>
+          </div>
+        </div>
+        <!-- WIZARD STEP 2: TIMER & WAVE PARAMETERS -->
+        <div id="wizardStep2" class="wizard-step" hidden>
+          <h1>Customize Game Parameters</h1>
+          <p class="subtitle">
+            Tune your starting clock, time rewards, penalties, and wave count.
+          </p>
+
+          <div id="presetGrid" class="preset-grid">
+            <button type="button" class="preset-btn" data-preset="veryeasy">
+              😍 Very Easy
+            </button>
+            <button type="button" class="preset-btn active" data-preset="easy">
+              😊 Easy
+            </button>
+            <button type="button" class="preset-btn" data-preset="medium">
+              😐 Medium
+            </button>
+            <button type="button" class="preset-btn" data-preset="hard">
+              🤯 Hard
+            </button>
+            <button type="button" class="preset-btn" data-preset="veryhard">
+              💀 Very Hard
+            </button>
+            <button type="button" class="preset-btn" data-preset="custom">
+              ⚙️ Custom
+            </button>
+          </div>
+
+          <div style="margin-top: 14px">
+            <label
+              style="
+                display: block;
+                font-size: 0.84rem;
+                color: var(--accent-light);
+                font-weight: 700;
+                margin-bottom: 8px;
+              "
+            >
+              🎮 Select Timer / Exam Flow Mode
+            </label>
+            <div
+              class="preset-grid"
+              id="gameModeGrid"
+              style="grid-template-columns: repeat(3, 1fr); gap: 8px"
+            >
+              <button
+                type="button"
+                class="preset-btn"
+                data-mode="perq"
+                style="padding: 10px 6px"
+              >
+                ⚡ Per-Question<br /><span
+                  style="font-size: 0.7rem; opacity: 0.8"
+                  >One-After-One</span
+                >
+              </button>
+              <button
+                type="button"
+                class="preset-btn active"
+                data-mode="survival"
+                style="padding: 10px 6px"
+              >
+                ⏱️ Survival<br /><span style="font-size: 0.7rem; opacity: 0.8"
+                  >Shared Clock</span
+                >
+              </button>
+              <button
+                type="button"
+                class="preset-btn"
+                data-mode="exam"
+                style="padding: 10px 6px"
+              >
+                📝 Exam Paper<br /><span style="font-size: 0.7rem; opacity: 0.8"
+                  >Free Jump &amp; Flag</span
+                >
+              </button>
+            </div>
+          </div>
+
+          <div class="config-grid">
+            <div class="config-item">
+              <label for="initTimeInput">Initial Time (60s - 900s)</label>
+              <input
+                type="number"
+                id="initTimeInput"
+                min="60"
+                max="900"
+                value="360"
+              />
+            </div>
+            <div class="config-item">
+              <label for="bonusTimeInput">Add Time / Correct (0s - 60s)</label>
+              <input
+                type="number"
+                id="bonusTimeInput"
+                min="0"
+                max="60"
+                value="15"
+              />
+            </div>
+            <div class="config-item">
+              <label for="penaltyTimeInput">Lose Time / Wrong (Min 0s)</label>
+              <input type="number" id="penaltyTimeInput" min="0" value="10" />
+            </div>
+            <div class="config-item">
+              <label for="waveRewardInput">Wave Reward (100% Acc, s)</label>
+              <input
+                type="number"
+                id="waveRewardInput"
+                min="0"
+                max="600"
+                value="300"
+              />
+            </div>
+            <div class="config-item" style="grid-column: 1 / -1">
+              <label for="maxWavesInput"
+                >Max Waves (1 - 20) — User Controlled</label
+              >
+              <input
+                type="number"
+                id="maxWavesInput"
+                min="1"
+                max="20"
+                value="10"
+              />
+            </div>
+          </div>
+
+          <div class="wizard-nav">
+            <button type="button" id="backToStep1Btn" class="secondary-btn">
+              ⬅ Back
+            </button>
+            <button type="button" id="toStep3Btn" class="primary-btn">
+              Next: Mission Briefing ➔
+            </button>
+          </div>
+        </div>
+
+        <!-- WIZARD STEP 3: RULES & MISSION BRIEFING -->
+        <div id="wizardStep3" class="wizard-step" hidden>
+          <h1>Mission Briefing & Rules</h1>
+          <p class="subtitle">
+            Review your custom challenge parameters before launch.
+          </p>
+
+          <div class="rules-box">
+            <ul id="rulesList"></ul>
+          </div>
+
+          <div class="wizard-nav">
+            <button type="button" id="backToStep2Btn" class="secondary-btn">
+              ⬅ Back
+            </button>
+            <button type="button" id="startBtn" class="primary-btn">
+              Launch Challenge 🚀
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. ACTIVE QUIZ SCREEN -->
+      <section id="quizScreen" hidden>
+        <div class="quiz-header">
+          <div class="q-badge" id="qCounter">Q #1 (Wave 1/10)</div>
+          <div class="topic-badge" id="topicBadge">Linear Algebra</div>
+          <div class="timer-box">
+            <span id="timerText">120s</span>
+            <span id="timeBonus" class="time-bonus"></span>
+          </div>
+        </div>
+
+        <div class="timer-track">
+          <div id="timerBar" class="timer-fill"></div>
+        </div>
+
+        <div class="question-box">
+          <h2 id="questionText">Loading question...</h2>
+        </div>
+
+        <div id="optionsContainer" class="options-grid"></div>
+
+        <!-- IN-QUIZ LIFELINES (3 FOGGY COOLDOWN CARDS) -->
+        <div id="lifelinesBar" class="lifelines-bar">
+          <button
+            type="button"
+            id="lifeBoostBtn"
+            class="lifeline-card locked"
+            data-life="boost"
+          >
+            <div class="life-icon">⏳</div>
+            <div class="life-title">Time Boost</div>
+            <div class="life-cost">1 🏅 Medal</div>
+            <div id="lifeBoostOverlay" class="life-fog-overlay">10s</div>
+          </button>
+
+          <button
+            type="button"
+            id="life5050Btn"
+            class="lifeline-card locked"
+            data-life="5050"
+          >
+            <div class="life-icon">✂️</div>
+            <div class="life-title">50 / 50</div>
+            <div class="life-cost">1 🏅 Medal</div>
+            <div id="life5050Overlay" class="life-fog-overlay">10s</div>
+          </button>
+
+          <button
+            type="button"
+            id="lifeSwitchBtn"
+            class="lifeline-card locked"
+            data-life="switch"
+          >
+            <div class="life-icon">🔄</div>
+            <div class="life-title">Switch Q</div>
+            <div class="life-cost">1 🏅 Medal</div>
+            <div id="lifeSwitchOverlay" class="life-fog-overlay">15s</div>
+          </button>
+        </div>
+
+        <!-- WAVE CHECKPOINT MODAL -->
+        <div id="checkpointBox" class="checkpoint-box" hidden>
+          <h3 id="checkpointTitle">🎉 Wave 1 Complete!</h3>
+          <p id="checkpointStats">Time Remaining: 120s</p>
+          <div class="checkpoint-actions">
+            <button id="nextWaveBtn" class="primary-btn">
+              Continue to Wave 2 🚀
+            </button>
+            <button id="cashOutBtn" class="secondary-btn">
+              Cash Out &amp; View Report 📊
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PERFORMANCE & WEAKNESS REPORT -->
+      <section id="resultScreen" hidden>
+        <h2>Performance &amp; Weakness Report</h2>
+
+        <div class="stats-grid">
+          <div id="scoreCard" class="stat-card">
+            <span class="stat-label">Score</span>
+            <strong id="scoreText" class="stat-value">0 / 10</strong>
+          </div>
+          <div id="accuracyCard" class="stat-card">
+            <span class="stat-label">Accuracy</span>
+            <strong id="accuracyText" class="stat-value">0%</strong>
+          </div>
+          <div id="timeTakenCard" class="stat-card">
+            <span class="stat-label">Time Taken</span>
+            <strong id="totalTimeText" class="stat-value">0s</strong>
+          </div>
+          <div id="remainingTimeCard" class="stat-card">
+            <span class="stat-label">Time Remaining</span>
+            <strong id="remainingTimeText" class="stat-value">0s</strong>
+          </div>
+        </div>
+
+        <div id="runRewardsBanner" class="run-rewards-strip"></div>
+
+        <!-- SURPRISE MYSTERY GIFT CODE BANNER (ABOVE SURVIVAL STATS) -->
+        <div id="giftDropBanner" class="gift-drop-banner" hidden>
+          <div class="gift-drop-title">
+            🎁 Congratulations! Elite Performance Surprise!
+          </div>
+          <p class="gift-drop-sub">
+            Considering your remarkable run, a Mystery Gift Code has been
+            granted!
+          </p>
+          <div class="gift-reveal-row">
+            <span id="giftCodeBlurBox" class="gift-code-pill blurred"
+              >••••••••</span
+            >
+            <button type="button" id="revealGiftCodeBtn" class="primary-btn">
+              Here is Your Gift 🎁
+            </button>
+            <button
+              type="button"
+              id="copyGiftCodeBtn"
+              class="secondary-btn"
+              hidden
+            >
+              Copy Code 📋
+            </button>
+          </div>
+        </div>
+
+        <div id="weaknessBox" class="weakness-box"></div>
+
+        <h3>
+          Question-by-Question Review (Click any card for Step-by-Step Solution)
+        </h3>
+        <div id="reviewList" class="review-list"></div>
+
+        <div class="report-actions">
+          <button id="savePdfBtn" class="secondary-btn">
+            Save Report as PDF 📄
+          </button>
+          <button id="restartBtn" class="primary-btn">New Challenge 🔄</button>
+          <button id="goHomeBtn" class="secondary-btn">Go Home 🏠</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. INTERACTIVE STEP-BY-STEP SOLUTION & PRACTICE MODAL -->
+    <div id="solutionModal" class="modal-overlay" hidden>
+      <div class="modal-content">
+        <div class="modal-header">
+          <span id="modalTopic" class="badge">Topic</span>
+          <button id="closeModalBtn" class="close-btn">✕</button>
+        </div>
+
+        <h3 id="modalQuestion" class="modal-q"></h3>
+        <div id="modalOptions" class="modal-options"></div>
+        <div id="modalMeta" class="modal-meta"></div>
+
+        <div class="modal-section">
+          <h4>📝 Step-by-Step Solution</h4>
+          <div id="modalSteps" class="solution-steps"></div>
+        </div>
+
+        <div class="modal-section practice-box">
+          <div class="practice-header">
+            <h4>🎯 Interactive Practice (Try Solving!)</h4>
+            <button id="newExampleBtn" class="mini-btn">New Question 🔄</button>
+          </div>
+          <p id="modalExampleQ" class="practice-q"></p>
+          <div
+            id="modalExampleOptions"
+            class="options-grid"
+            style="margin-bottom: 12px"
+          ></div>
+          <div id="modalExampleSteps" class="solution-steps" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. FULL-SCREEN CENTER RANK-UP FANFARE POPUP -->
+    <div id="rankUpOverlay" class="rankup-overlay" hidden>
+      <div class="rankup-card">
+        <div class="rankup-tag">⚡ RANK UP! ⚡</div>
+        <div id="rankUpEmblem" class="rankup-emblem"></div>
+        <h2 id="rankUpNewName" class="rankup-title">Veteran I</h2>
+        <p id="rankUpRewardsText" class="rankup-rewards"></p>
+        <button type="button" id="closeRankUpBtn" class="primary-btn">
+          Awesome! 🚀
+        </button>
+      </div>
+    </div>
+  </body>
+</html>
