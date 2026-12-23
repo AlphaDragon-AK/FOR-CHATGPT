@@ -1,7 +1,15 @@
 // =========================================================
 // FIREBASE ONLINE AUTH, GLOBAL LEADERBOARD & CREATOR DEV VAULT
 // =========================================================
-
+const firebaseConfig = {
+  apiKey: "AIzaSyBTGxnvR3aL-2q1cEvBHlNdp0m2w4aG6wQ",
+  authDomain: "ak-al-maths-quiz.firebaseapp.com",
+  projectId: "ak-al-maths-quiz",
+  storageBucket: "ak-al-maths-quiz.firebasestorage.app",
+  messagingSenderId: "769609681438",
+  appId: "1:769609681438:web:a65a357d5e6847b9af3c0f",
+  measurementId: "G-6XX0BWKNC2",
+};
 
 firebase.initializeApp(firebaseConfig);
 const fbAuth = firebase.auth();
@@ -84,21 +92,76 @@ window.signOutGoogle = function () {
   `;
 };
 
-window.executeConfirmedSignOut = async function () {
-  document.getElementById("customAuthActionModal")?.remove();
+window.executeConfirmedSignOut = async function (skipSave = false) {
+  const modal = document.getElementById("customAuthActionModal");
   const uidToClear = currentCloudUser?.uid || "guest";
-  cloudSyncReady = false;
-  localStorage.setItem("AK_EXPLICIT_LOGOUT", "1");
 
-  await fbAuth.signOut();
-  localStorage.removeItem(PROFILE_STORAGE_KEY);
-  localStorage.removeItem("AK_GIFT_INBOX_" + uidToClear);
-  localStorage.removeItem("AK_LAST_GLOBAL_GIFT");
-  localStorage.removeItem("AK_CREATOR_DEV_MODE");
-  playerProfile = structuredClone(DEFAULT_PROFILE);
-  updateDevNavVisibility();
-  if (typeof renderAllHUDs === "function") renderAllHUDs();
-  location.reload();
+  if (!skipSave) {
+    if (!currentCloudUser || !cloudSyncReady) {
+      alert("❌ Your cloud profile is not ready. Please try again.");
+      return;
+    }
+
+    const logoutBtn = modal?.querySelector(".primary-btn");
+
+    if (logoutBtn) {
+      logoutBtn.disabled = true;
+      logoutBtn.textContent = "Saving Progress...";
+    }
+
+    try {
+      const saved = await syncProfileToCloud();
+
+      if (!saved) {
+        throw new Error("Cloud save could not be verified.");
+      }
+    } catch (error) {
+      if (logoutBtn) {
+        logoutBtn.disabled = false;
+        logoutBtn.textContent = "Yes, Log Out";
+      }
+
+      alert(
+        "❌ Logout cancelled!\n\n" +
+          "Your progress could not be safely saved.\n" +
+          "Please check your internet connection and try again.",
+      );
+
+      console.error("Safe logout failed:", error);
+      return;
+    }
+  }
+
+  try {
+    if (modal) modal.remove();
+
+    localStorage.setItem("AK_EXPLICIT_LOGOUT", "1");
+
+    cloudSyncReady = false;
+
+    await fbAuth.signOut();
+
+    localStorage.removeItem(PROFILE_STORAGE_KEY);
+    localStorage.removeItem("AK_GIFT_INBOX_" + uidToClear);
+    localStorage.removeItem("AK_LAST_GLOBAL_GIFT");
+    localStorage.removeItem("AK_CREATOR_DEV_MODE");
+
+    playerProfile = structuredClone(DEFAULT_PROFILE);
+
+    updateDevNavVisibility();
+
+    if (typeof renderAllHUDs === "function") {
+      renderAllHUDs();
+    }
+
+    location.reload();
+  } catch (error) {
+    localStorage.removeItem("AK_EXPLICIT_LOGOUT");
+
+    console.error("Logout error:", error);
+
+    alert("❌ Logout failed: " + error.message);
+  }
 };
 
 window.deleteMyQuizAccount = function () {
@@ -132,45 +195,69 @@ window.executeConfirmedAccountDelete = async function () {
   const val = document
     .getElementById("confirmDeleteAccountInput")
     ?.value.trim();
+
   const errEl = document.getElementById("confirmDeleteErrorMsg");
+
   if (val !== "DELETE") {
-    if (errEl)
+    if (errEl) {
       errEl.textContent =
         "❌ Please type DELETE in capital letters to confirm.";
+    }
     return;
   }
+
   try {
+    if (!currentCloudUser) {
+      throw new Error("No signed-in account found.");
+    }
+
     const uid = currentCloudUser.uid;
+
     cloudSyncReady = false;
+
     await fbDb.collection("players").doc(uid).delete();
-    await executeConfirmedSignOut();
-  } catch (e) {
-    if (errEl) errEl.textContent = "❌ Error: " + e.message;
+
+    // IMPORTANT: Skip cloud saving because the account data was deleted.
+    await executeConfirmedSignOut(true);
+  } catch (error) {
+    console.error("Account deletion failed:", error);
+
+    if (errEl) {
+      errEl.textContent = "❌ Error: " + error.message;
+    }
   }
 };
 
 window.syncProfileToCloud = async function () {
   if (!cloudSyncReady) {
     console.warn("Cloud sync blocked until profile restore is complete.");
-    return;
+    return false;
   }
-  if (!currentCloudUser || typeof playerProfile === "undefined") return;
+
+  if (!currentCloudUser || typeof playerProfile === "undefined") {
+    return false;
+  }
+
   if (
     playerProfile.name === "Guest Player" &&
     (playerProfile.xp || 0) === 0 &&
     (playerProfile.totalFaced || 0) === 0 &&
     !playerProfile._firstLoginGranted
   ) {
-    return;
+    return false;
   }
 
   try {
+    const user = currentCloudUser;
+    const profileJson = JSON.stringify(playerProfile);
+
     const totalAcc =
       playerProfile.totalFaced > 0
         ? Math.round(
             (playerProfile.totalCorrect / playerProfile.totalFaced) * 100,
           )
         : 0;
+
     const rankObj =
       typeof getCurrentRankInfo === "function"
         ? getCurrentRankInfo().current
@@ -178,54 +265,78 @@ window.syncProfileToCloud = async function () {
 
     await fbDb
       .collection("players")
-      .doc(currentCloudUser.uid)
+      .doc(user.uid)
       .set(
         {
-          uid: currentCloudUser.uid,
-          email: currentCloudUser.email || "",
-          photoURL: currentCloudUser.photoURL || "",
-          name: playerProfile.name || currentCloudUser.displayName || "Player",
+          uid: user.uid,
+          email: user.email || "",
+          photoURL: user.photoURL || "",
+          name: playerProfile.name || user.displayName || "Player",
+
           xp: playerProfile.xp || 0,
+
           rankName: rankObj.name,
           league: rankObj.league,
           div: rankObj.div,
+
           equippedTitle: playerProfile.equippedTitle || "Math Initiate",
           equippedEmblem: playerProfile.equippedEmblem || "emb_default",
           equippedAura: playerProfile.equippedAura || "aura_none",
           equippedEffect: playerProfile.equippedEffect || "fx_none",
+
           totalFaced: playerProfile.totalFaced || 0,
           totalCorrect: playerProfile.totalCorrect || 0,
           accuracy: totalAcc,
+
           totalWaves: playerProfile.totalWaves || 0,
           streakDays: playerProfile.streakDays || 0,
+
           longestStreak: Math.max(
             playerProfile.streakDays || 0,
             playerProfile.longestStreak || 0,
           ),
+
           waveMedals: playerProfile.waveMedals || 0,
           rankMedals: playerProfile.rankMedals || 0,
+
           unlockedTitlesCount: (playerProfile.unlockedTitles || []).length,
+
           unlockedAchievementsCount: (playerProfile.unlockedAchievements || [])
             .length,
+
           isDeveloper: isDevUnlocked(),
-          fullSaveJson: JSON.stringify(playerProfile),
+
+          fullSaveJson: profileJson,
+
           savedSelectedTopics:
             typeof config !== "undefined" ? config.selectedTopics : [],
+
           schemaVersion: playerProfile.schemaVersion || "",
+
           lastActive: firebase.firestore.FieldValue.serverTimestamp(),
         },
         { merge: true },
       );
-  } catch (e) {
-    console.warn("Cloud sync skipped:", e.message);
+
+    // Firestore write completed successfully.
+    return true;
+  } catch (error) {
+    console.warn("Cloud sync failed:", error);
+
     const box = document.getElementById("lobbyCloudAuthBox");
+
     if (box && !box.dataset.warned) {
       box.dataset.warned = "1";
+
       box.insertAdjacentHTML(
         "beforeend",
-        `<span style="color:#f87171;font-size:0.72rem;display:block;">⚠️ Sync Blocked (Check AdBlocker/Chrome)</span>`,
+        `<span style="color:#f87171;font-size:0.72rem;display:block;">
+          ⚠️ Cloud Save Failed
+        </span>`,
       );
     }
+
+    return false;
   }
 };
 
