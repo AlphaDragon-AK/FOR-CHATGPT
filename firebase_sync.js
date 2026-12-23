@@ -1,7 +1,15 @@
 // =========================================================
 // FIREBASE ONLINE AUTH, GLOBAL LEADERBOARD & CREATOR DEV VAULT
 // =========================================================
-
+const firebaseConfig = {
+  apiKey: "AIzaSyBTGxnvR3aL-2q1cEvBHlNdp0m2w4aG6wQ",
+  authDomain: "ak-al-maths-quiz.firebaseapp.com",
+  projectId: "ak-al-maths-quiz",
+  storageBucket: "ak-al-maths-quiz.firebasestorage.app",
+  messagingSenderId: "769609681438",
+  appId: "1:769609681438:web:a65a357d5e6847b9af3c0f",
+  measurementId: "G-6XX0BWKNC2",
+};
 
 firebase.initializeApp(firebaseConfig);
 const fbAuth = firebase.auth();
@@ -40,13 +48,27 @@ function updateDevNavVisibility() {
 }
 
 let _loginInProgress = false;
+
 window.signInWithGoogle = async function () {
+  // Already authenticated? Do not open Google login again.
+  if (fbAuth.currentUser || currentCloudUser) {
+    currentCloudUser = fbAuth.currentUser || currentCloudUser;
+    updateAuthButtonsUI();
+    return;
+  }
+
   if (_loginInProgress) return;
+
   _loginInProgress = true;
+
   try {
     const provider = new firebase.auth.GoogleAuthProvider();
+
     await fbAuth.signInWithPopup(provider);
+
     localStorage.removeItem("AK_EXPLICIT_LOGOUT");
+
+    updateAuthButtonsUI();
   } catch (err) {
     if (err.code === "auth/popup-blocked") {
       await fbAuth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
@@ -60,6 +82,7 @@ window.signInWithGoogle = async function () {
     _loginInProgress = false;
   }
 };
+
 window.signOutGoogle = function () {
   let modal = document.getElementById("customAuthActionModal");
   if (!modal) {
@@ -459,10 +482,34 @@ fbAuth.onAuthStateChanged(async (user) => {
 
 function updateAuthButtonsUI() {
   const lobbyAuthBox = document.getElementById("lobbyCloudAuthBox");
-  if (lobbyAuthBox) {
-    lobbyAuthBox.innerHTML = currentCloudUser
-      ? `<span style="font-size:0.78rem;color:#34d399;font-weight:700;">🟢 ${currentCloudUser.displayName?.split(" ")[0] || "Online"}</span>`
-      : `<button type="button" class="primary-btn" style="padding:5px 12px;font-size:0.78rem;" onclick="signInWithGoogle()">🔐 Google Login</button>`;
+  if (!lobbyAuthBox) return;
+
+  // Firebase is the source of truth.
+  const activeUser = fbAuth.currentUser;
+
+  if (activeUser) {
+    currentCloudUser = activeUser;
+
+    const displayName = activeUser.displayName?.split(" ")[0] || "Online";
+
+    lobbyAuthBox.innerHTML = `
+      <span style="font-size:0.78rem;color:#34d399;font-weight:700;">
+        🟢 ${displayName}
+      </span>
+    `;
+  } else {
+    currentCloudUser = null;
+
+    lobbyAuthBox.innerHTML = `
+      <button
+        type="button"
+        class="primary-btn"
+        style="padding:5px 12px;font-size:0.78rem;"
+        onclick="signInWithGoogle()"
+      >
+        🔐 Google Login
+      </button>
+    `;
   }
 }
 
